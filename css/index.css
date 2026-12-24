@@ -420,41 +420,48 @@ section h3 {
 /* ============================================================
    PROJECT CARDS
    ============================================================ */
-.project-card {
-  background-color: var(--card-bg) !important;
-  border: 1px solid var(--border) !important;
-  border-left: 3px solid transparent !important;
-  box-shadow: var(--card-shadow);
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease, background-color 0.4s ease;
+/* Kartlar: eşit boylu satırlar; sıra sütun sütun ilerler */
+.project-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 420px);
+  gap: 32px;
+  justify-content: center;
+  width: 100%;
+  margin-top: 32px;
 }
 
-/* 3 sütunlu düzende 420px'lik kartlar bu aralıkta ekrana sığmıyor: boşluklar ve kaydırma çubuğu düşülüp üçe bölünür */
-@media (min-width: 1280px) and (max-width: 1387px) {
-  .project-card {
-    width: calc((100vw - 128px) / 3);
+@media (min-width: 1024px) {
+  .project-grid {
+    grid-template-columns: repeat(2, minmax(0, 420px));
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
   }
 }
 
-.project-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, var(--accent), transparent 60%);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  pointer-events: none;
+@media (min-width: 1280px) {
+  .project-grid {
+    grid-template-columns: repeat(3, minmax(0, 420px));
+    grid-template-rows: repeat(2, auto);
+  }
 }
 
-.project-card:hover {
-  transform: translateY(-7px);
-  box-shadow: var(--card-shadow-hover);
-  border-left-color: var(--accent) !important;
+/* transform geçişi yok: açılış hareketini GSAP yürütüyor, ikisi çakışınca takılıyordu */
+.project-grid .project-card {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  background-color: var(--card-bg) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.2s ease, background-color 0.4s ease;
 }
 
-.project-card:hover::after {
-  opacity: 0.05;
+.project-grid .project-card:hover {
+  border-color: var(--accent) !important;
+}
+
+.project-card .proj-link {
+  margin-top: auto;
 }
 
 .project-card p.tw-text-gray-700 {
@@ -473,10 +480,6 @@ section h3 {
   font-size: 22px;
   color: var(--accent-dark);
   transition: background-color 0.35s ease, transform 0.3s ease;
-}
-
-.project-card:hover .proj-icon {
-  transform: scale(1.1);
 }
 
 .proj-tag {
