@@ -1,0 +1,103 @@
+:root {
+  --bg: #ffffff; --bg-2: #f5f5f5; --zemin: #f7f7f7;
+  --text: #0d0d0d; --text-2: #4b5563;
+  --border: rgba(0, 0, 0, .12); --btn-bg: #0d0d0d; --btn-color: #fdfdfd; --odak: #4d8a00;
+  --s0: #d9ebbf; --s1: #fbe48e; --s2: #f3a257; --s3: #cb4a35; --sk: #cfcfcf; --parkyazi: #0b4f27; --park: #14733a;
+  --baslik: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+[data-theme="dark"] {
+  --bg: #0a0a0a; --bg-2: #1c1c1c; --zemin: #161618;
+  --text: #ededed; --text-2: #a1a1aa;
+  --border: rgba(255, 255, 255, .14); --btn-bg: #ededed; --btn-color: #0a0a0a; --odak: #8fd600; --s0: #4c6b34; --s1: #8f7a1c; --s2: #b0601c; --s3: #a3291a; --sk: #4a4a4e; --parkyazi: #8ceaae; --park: #4fd07f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); color: var(--text); font: 400 14px/1.6 var(--mono); }
+h1, h2 { font-family: var(--baslik); font-weight: 600; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+p, ul { margin: 0; }
+a { color: inherit; text-underline-offset: 3px; }
+button { font: inherit; color: inherit; background: none; border: 0; border-radius: 20px; min-height: 40px; padding: 0 14px; cursor: pointer; white-space: nowrap; }
+button:hover { background: var(--bg-2); }
+button[aria-pressed="true"], button[aria-current="true"] { background: var(--btn-bg); color: var(--btn-color); }
+:focus-visible { outline: 2px solid var(--odak); outline-offset: 2px; }
+
+.ust { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 16px; padding: 10px 24px; }
+.ust h1 { font-size: 18px; }
+.bas-sol { display: flex; align-items: center; gap: 10px; }
+.ana { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; margin-left: -14px; border-radius: 20px; text-decoration: none; white-space: nowrap; }
+.ana:hover { background: var(--bg-2); }
+.ana svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; }
+.arac { display: flex; }
+.arac { justify-content: flex-end; margin-right: -14px; }
+
+main { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.harita-kutu { position: relative; overflow: hidden; background: var(--zemin); }
+#harita { position: absolute; inset: 0; background: var(--zemin); font-family: var(--mono); }
+
+.alt { display: flex; justify-content: space-between; align-items: center; gap: 12px 40px; padding: 18px 24px; min-height: 104px; }
+.alt h2 { font-size: 20px; }
+.alt p { color: var(--text-2); margin-top: 4px; }
+.dolu { flex: none; background: var(--btn-bg); color: var(--btn-color); padding: 0 18px; }
+.dolu:hover { background: var(--text-2); }
+.lejant { list-style: none; padding: 0; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.lejant li { display: flex; align-items: center; gap: 8px; }
+.lejant i { width: 18px; height: 18px; flex: none; }
+select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--text); border-radius: 20px; height: 40px; padding: 0 14px; min-width: 240px; cursor: pointer; }
+
+.leaflet-alan-pane { mix-blend-mode: multiply; }
+[data-theme="dark"] .leaflet-alan-pane { mix-blend-mode: normal; opacity: .72; }
+.leaflet-container { cursor: pointer; }
+.ad span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; text-align: center; font: 600 12.5px/1.2 var(--baslik); color: var(--text); text-shadow: 0 0 2px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg), 0 0 5px var(--bg); }
+.ad b { display: block; font-weight: 500; }
+.ad.ilce span { font-size: 28px; }
+.ad.disari span { color: var(--text-2); font-weight: 500; }
+[data-klavye] #harita:focus-visible::after { content: '+'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 700; font: 400 32px/1 var(--mono); }
+.ad.parkad span { color: var(--parkyazi); font-weight: 700; }
+.ipucu { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); z-index: 900; width: max-content; max-width: calc(100% - 24px); background: var(--btn-bg); color: var(--btn-color); padding: 9px 18px; border-radius: 20px; pointer-events: none; text-align: center; }
+.durum { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 900; background: var(--bg); padding: 6px 12px; }
+
+.leaflet-container a.leaflet-control-zoom-in, .leaflet-container a.leaflet-control-zoom-out { background: var(--bg); color: var(--text); border-color: var(--border); }
+.leaflet-container .leaflet-bar { border: 0; box-shadow: none; }
+.leaflet-container .leaflet-control-attribution { background: var(--bg); color: var(--text-2); font: 11px/1.5 var(--mono); }
+.leaflet-container .leaflet-control-attribution a { color: inherit; }
+
+dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 28px 32px 32px; border: 1px solid var(--border); background: var(--bg); color: var(--text); overflow-y: auto; }
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog .bas { display: flex; justify-content: space-between; align-items: center; }
+dialog .bas button { margin-right: -14px; }
+dialog h2 { font-size: 22px; }
+dialog h3 { font: 600 16px var(--baslik); margin: 24px 0 6px; }
+dialog ul { padding-left: 18px; }
+dialog li { margin-bottom: 4px; }
+
+@media (max-width: 1080px) {
+  .ust { grid-template-columns: 1fr auto; gap: 6px 12px; padding: 8px 16px 10px; }
+  select { grid-row: 2; grid-column: 1 / -1; width: 100%; }
+}
+@media (max-width: 760px) {
+  .ust h1 { font-size: 15px; }
+  .bas-sol { gap: 2px; }
+  .ana { padding: 0 10px; margin-left: -10px; }
+  .ana span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .arac button { padding: 0 9px; }
+  .arac { margin-right: -9px; }
+  .alt { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 14px 16px 18px; min-height: 172px; }
+  .alt h2 { font-size: 17px; }
+  .alt p, .lejant { font-size: 13px; }
+  .lejant { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+  .dolu { margin-top: auto; }
+  .ad span { font-size: 11px; }
+  .ad.ilce span { font-size: 16px; }
+  .ipucu { font-size: 13px; padding: 8px 14px; }
+  .leaflet-control-zoom { display: none; }
+  dialog { padding: 20px 20px 24px; }
+}
+@media (max-width: 360px) { .ust h1 { font-size: 13px; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  body { height: auto; min-height: 100dvh; }
+  main { grid-template-rows: minmax(300px, 1fr) auto; }
+  .alt { flex-direction: row; align-items: center; min-height: 0; padding-block: 8px; }
+  .dolu { margin: 0; }
+}
