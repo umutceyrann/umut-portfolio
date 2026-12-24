@@ -1,268 +1,175 @@
 (async () => {
 'use strict';
 const $ = s => document.querySelector(s);
-const SIMGE = { teras: 'bi-list', yol: 'bi-signpost-fill', yapi: 'bi-house-fill', acilan: 'bi-cone-striped', bitki: 'bi-tree-fill', ciplak: 'bi-triangle-fill', belirsiz: 'bi-question-lg' };
-const RENK = ['#0072b2', '#8ec5e8', '#f0b64d', '#b5302a'];
-const ONE = { izmir: ['K140', 'K252', 'K205'], marmaris: ['K044', 'K187'], manavgat: ['Y08', 'Y15', 'K179'] };
 const WAYBACK = n => `https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${n}/{z}/{y}/{x}`;
+const CANVAS = (koyu, tur) => `https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${koyu ? 'Dark' : 'Light'}_Gray_${tur}/MapServer/tile/{z}/{y}/{x}`;
 const COPERNICUS = 'Copernicus Sentinel-2', ESRI = 'Esri, Vantor, Earthstar Geographics, and the GIS User Community';
+const SOLDA = new Set(['K044', 'K140']);   // etiketi noktanın soluna yazılan yer; komşusuyla çakışmasın diye
 const oku = (k, y) => { try { return localStorage.getItem(k) || y; } catch { return y; } };
 const yaz = (k, d) => { try { localStorage.setItem(k, d); } catch { /* özel pencere */ } };
 
 let dil = new URLSearchParams(location.search).get('lang') || oku('site-lang', 'tr');
 if (!Object.hasOwn(METIN, dil)) dil = 'tr';
 const T = () => METIN[dil];
-const say = (n, b = 0) => n.toLocaleString(dil === 'tr' ? 'tr-TR' : 'en-US', { minimumFractionDigits: b, maximumFractionDigits: b });
+const say = n => Math.round(n).toLocaleString(dil === 'tr' ? 'tr-TR' : 'en-US');
 const yuz = n => dil === 'tr' ? `%${say(n)}` : `${say(n)}%`;
-const gun = t => new Date(t + 'T00:00:00').toLocaleDateString(dil === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const iyelik = n => { const s = { 1: 'i', 2: 'si', 3: 'ü', 4: 'ü', 5: 'i', 6: 'sı', 7: 'si', 8: 'i', 9: 'u' }, o = { 1: 'u', 2: 'si', 3: 'u', 4: 'ı', 5: 'si', 6: 'ı', 7: 'i', 8: 'i', 9: 'ı' }; return `'${n % 10 ? s[n % 10] : o[n / 10] || 'ü'}`; };
+const hek = n => n.toLocaleString(dil === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 1 });
+const ay = t => new Date(t + 'T00:00:00').toLocaleDateString(dil === 'tr' ? 'tr-TR' : 'en-GB', { month: 'long', year: 'numeric' });
+const koyu = () => document.documentElement.dataset.theme === 'dark';
 
 let V;
-try {
-  V = await (await fetch('assets/data/veri.json')).json();
-} catch { $('#durum').hidden = false; $('#durum').textContent = T().yuklenmedi; return; }
-const yerler = new Map();
-V.noktalar.forEach(([id, y, lat, lon, tur, tarih, yol, teras, yapi, onceTarih]) => yerler.set(id, { id, y, lat, lon, tur, tarih, onceTarih, cevre: [yol, teras, yapi] }));
-V.serit.yerler.forEach(([id, y, lat, lon, ha]) => yerler.set(id, { id, y, lat, lon, ha, tur: 'acilan' }));
-
-const durum = { yangin: null, yer: null, mod: 'once', yil: 2026, bol: .5, goster: new Set(['teras', 'yol', 'yapi', 'acilan']) };
+try { if (!window.L) throw 0; V = await (await fetch('assets/data/veri.json')).json(); } catch { $('h1').textContent = T().baslik; $('.arac').hidden = true; $('#durum').hidden = false; $('#durum').textContent = T().yuklenmedi; return; }
+const durum = { yangin: null, yer: null, yeserme: false, bol: .5 };
 
 /* ---------- harita ---------- */
-const m = L.map('harita', { zoomControl: false, maxZoom: 18, minZoom: 6, zoomSnap: .25, attributionControl: false });
-L.control.zoom({ position: 'topleft' }).addTo(m);
-const kaynakca = L.control.attribution({ prefix: false }).addTo(m);
-const CANVAS = (k, tur) => `https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${k ? 'Dark' : 'Light'}_Gray_${tur}/MapServer/tile/{z}/{y}/{x}`;
-const altlik = L.tileLayer('', { attribution: 'Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, and the GIS user community', maxNativeZoom: 16, maxZoom: 18 });
-const adlar = L.tileLayer('', { maxNativeZoom: 16, maxZoom: 18 });
-['sol', 'sag', 'tek'].forEach((p, i) => { m.createPane(p).style.zIndex = 250 + i; });
-const solK = L.layerGroup().addTo(m), sagK = L.layerGroup().addTo(m), tekK = L.layerGroup().addTo(m);
-const isaretK = L.layerGroup().addTo(m), kapakK = L.layerGroup().addTo(m), sinirK = L.layerGroup().addTo(m);
-const temaKoyu = () => document.documentElement.dataset.theme === 'dark';
+const m = L.map('harita', { zoomControl: false, minZoom: 8, maxZoom: 18, zoomSnap: .25, attributionControl: false });
+const zum = L.control.zoom({ position: 'topright' }).addTo(m);
+L.control.attribution({ prefix: false }).addTo(m);
+const altlik = ['Base', 'Reference'].map(tur => ({ tur, k: L.tileLayer('', { maxNativeZoom: 16, maxZoom: 18, opacity: tur === 'Base' ? .55 : .6, attribution: tur === 'Base' ? 'Esri, HERE, Garmin, © OpenStreetMap contributors' : '' }) }));
 // setUrl tek başına kesirli yakınlaştırmada yanlış karo istiyor; katman silinip yeniden eklenir
-const altlikKur = () => [[altlik, 'Base'], [adlar, 'Reference']].forEach(([k, tur]) => { k.remove(); k.setUrl(CANVAS(temaKoyu(), tur), true); k.addTo(m); });
-altlikKur();
-
-const tumu = L.latLngBounds(Object.values(V.yanginlar).flatMap(y => y.bounds));
+const altlikKur = () => altlik.forEach(({ tur, k }) => { k.remove(); k.setUrl(CANVAS(koyu(), tur), true); k.addTo(m); });
+['sekil', 'sol', 'sag', 'cizgi'].forEach((p, i) => { m.createPane(p).style.zIndex = 250 + i; });
+const katmanlar = L.layerGroup().addTo(m), yerK = L.layerGroup().addTo(m);
 
 function kirp() {
-  const bas = m.containerPointToLayerPoint([0, 0]), b = m.getSize(), x = bas.x + b.x * durum.bol, son = bas.add(b);
+  const bas = m.containerPointToLayerPoint([0, 0]), b = m.getSize(), son = bas.add(b), x = bas.x + b.x * (durum.yeserme ? 1 : durum.bol);
   m.getPane('sol').style.clip = `rect(${bas.y}px ${x}px ${son.y}px ${bas.x}px)`;
   m.getPane('sag').style.clip = `rect(${bas.y}px ${son.x}px ${son.y}px ${x}px)`;
-  const a = $('#ayirac');
-  a.style.left = durum.bol * 100 + '%';
-  a.setAttribute('aria-valuenow', Math.round(durum.bol * 100));
+  $('#ayirac').style.left = durum.bol * 100 + '%';
+  $('#ayirac').setAttribute('aria-valuenow', Math.round(durum.bol * 100));
 }
 m.on('move zoomend viewreset resize', kirp);
-m.on('zoomend', () => m.getContainer().classList.toggle('uzak', m.getZoom() < 12.5));
 
-let bekleyen = 0, sira = 0, hatali = false;
-function katman(k, grup) {
-  const no = sira;
-  if (k instanceof L.ImageOverlay) {
-    bekleyen++;
-    const bitti = hata => { if (no !== sira) return; bekleyen--; hatali = hatali || hata; bildir(hatali ? 'yuklenmedi' : bekleyen > 0 ? 'yukleniyor' : null); };
-    k.once('load', () => bitti(false)).once('error', () => bitti(true));
-  }
-  k.addTo(grup);
-}
-function bildir(k) { const d = $('#durum'); d.hidden = !k; d.textContent = k ? T()[k] : ''; }
-const resim = (ad, b, pane, at = COPERNICUS) => L.imageOverlay(`assets/img/${ad}.webp`, b, { pane, attribution: at, alt: '', className: 'uydu' });
-
+let sira = 0;
+function bildir(k) { $('#durum').hidden = !k; $('#durum').textContent = k ? T()[k] : ''; }
 function ciz() {
-  sira++; bekleyen = 0; hatali = false; bildir(null);
-  [solK, sagK, tekK, sinirK, kapakK].forEach(g => g.clearLayers());
-  const t = T(), y = durum.yangin && V.yanginlar[durum.yangin], yer = durum.yer && yerler.get(durum.yer);
-  let sol = null, sag = null;
-  if (!y) {
-    Object.entries(V.yanginlar).forEach(([k, f]) => {
-      L.geoJSON({ type: 'Feature', geometry: f.sinir }, { style: { color: '#b5302a', weight: 1.5, fillOpacity: .35 }, interactive: false }).addTo(sinirK);
-      L.marker(L.latLngBounds(f.bounds).getCenter(), { icon: L.divIcon({ className: 'kapak', html: `<span>${t.adlar[k]}</span>`, iconSize: [0, 0] }), title: t.adlar[k], alt: t.adlar[k] })
-        .on('click', () => git(k)).on('keydown', tus(() => git(k))).addTo(kapakK);
+  const no = ++sira, f = durum.yangin, y = V.yanginlar[f], p = V.yerler[durum.yer], t = T();
+  let bekleyen = 0, hata = false;
+  katmanlar.clearLayers(); bildir(null);
+  const resim = (ad, b, pane) => {
+    bekleyen++;
+    const bitti = h => { if (no !== sira) return; bekleyen--; hata = hata || h; bildir(hata ? 'yuklenmedi' : bekleyen ? 'yukleniyor' : null); };
+    L.imageOverlay(`assets/img/${ad}.webp`, b, { pane, attribution: COPERNICUS, alt: '' }).once('load', () => bitti(false)).once('error', () => bitti(true)).addTo(katmanlar);
+  };
+  let adlar = [t.once, t.yaz(2026)];
+  if (p?.bounds) {
+    resim('serit_2025', p.bounds, 'sol'); resim('serit_2026', p.bounds, 'sag');
+    adlar = [t.yaz(2025), t.yaz(2026)];
+  } else if (p) {
+    const eksik = new Set();
+    [[y.fotoOnce, 'sol'], [V.fotoSon, 'sag']].forEach(([n, pane]) => {
+      let gelen = 0;
+      L.tileLayer(WAYBACK(n), { pane, maxNativeZoom: 17, maxZoom: 18, attribution: ESRI }).on('tileload', () => { gelen++; }).on('load', () => { if (no !== sira) return; eksik[gelen ? 'delete' : 'add'](pane); bildir(eksik.size ? 'yuklenmedi' : null); }).addTo(katmanlar);
     });
-  } else if (yer && yer.tur !== 'acilan') {
-    const on = { pane: 'sol', maxNativeZoom: 17, maxZoom: 18, attribution: ESRI };
-    solK.addLayer(L.tileLayer(WAYBACK(y.fotoOnce[1]), on));
-    sagK.addLayer(L.tileLayer(WAYBACK(V.fotoSon[1]), { ...on, pane: 'sag' }));
-    sol = t.onceTarih(new Date(yer.onceTarih + 'T00:00:00').toLocaleDateString(dil === 'tr' ? 'tr-TR' : 'en-GB', { month: 'long', year: 'numeric' }));
-    sag = t.fotoTarih(gun(yer.tarih));
-  } else if (yer) {
-    const serit = durum.yangin === 'manavgat', ad = serit ? 'serit' : durum.yangin, b = serit ? V.serit.bounds : y.bounds;
-    if (serit) { katman(resim('manavgat_2025', y.bounds, 'sol'), solK); katman(resim('manavgat_2026', y.bounds, 'sag'), sagK); }   // şeridin dışı
-    katman(resim(`${ad}_2025`, b, 'sol'), solK); katman(resim(`${ad}_2026`, b, 'sag'), sagK);
-    sol = t.yaz(2025); sag = t.yaz(2026);
-  } else if (durum.mod === 'once') {
-    katman(resim(`${durum.yangin}_once`, y.bounds, 'sol'), solK);
-    katman(resim(`${durum.yangin}_${durum.yil}`, y.bounds, 'sag'), sagK);
-    sol = t.once; sag = t.yaz(durum.yil);
+    adlar = [ay(p.once), ay(p.sonra)];
   } else {
-    katman(resim(`${durum.yangin}_degisim`, y.bounds, 'tek'), tekK);
+    L.geoJSON({ type: 'Feature', geometry: y.sinir }, { pane: 'sekil', interactive: false, style: { stroke: false, fillColor: koyu() ? '#4a4a50' : '#d0d0d0', fillOpacity: 1 } }).addTo(katmanlar);
+    if (durum.yeserme) resim(`${f}_yeserme`, y.bounds, 'sol');
+    else { resim(`${f}_once`, y.bounds, 'sol'); resim(`${f}_2026`, y.bounds, 'sag'); }
   }
-  if (y) L.geoJSON({ type: 'Feature', geometry: y.sinir }, { style: { color: durum.mod === 'degisim' && !yer && !temaKoyu() ? '#0d0d0d' : '#fff', weight: 1.5, fill: false }, interactive: false }).addTo(sinirK);
-  $('#ayirac').hidden = !sol;
-  [['#etSol', sol], ['#etSag', sag]].forEach(([s, x]) => { $(s).hidden = !x; $(s).textContent = x || ''; });
+  if (p) [['#000', 5, .45], ['#fff', 2, 1]].forEach(([color, weight, opacity]) => L.geoJSON({ type: 'Feature', geometry: p.sekil }, { pane: 'cizgi', interactive: false, style: { color, weight, opacity } }).addTo(katmanlar));
+  $('#ayirac').hidden = durum.yeserme;
+  [$('#adSol').textContent, $('#adSag').textContent] = adlar;
   if (bekleyen) bildir('yukleniyor');
-  isaretCiz(); denetimCiz(); kirp();
+  yerCiz(); kirp();
 }
 
-const tus = f => e => { const k = e.originalEvent.key; if (k === 'Enter' || k === ' ') { e.originalEvent.preventDefault(); f(); } };
-function isaretCiz() {
-  isaretK.clearLayers();
-  if (!durum.yangin) return;
-  yerler.forEach(p => {
-    if (p.y !== durum.yangin || !(durum.goster.has(p.tur) || p.id === durum.yer)) return;
-    const s = p.id === durum.yer;
-    // Seçili yerin işareti fotoğrafı örtmesin diye yalnızca bir halka
-    if (s) { L.circleMarker([p.lat, p.lon], { radius: 26, color: '#6dbb00', weight: 3, fill: false, interactive: false }).addTo(isaretK); return; }
-    const ad = T().yerler[p.id] || T().tur[p.tur];
-    const mk = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'isaret', html: `<span class="pul"><i class="bi ${SIMGE[p.tur]}" aria-hidden="true"></i></span>`, iconSize: [26, 26] }) })
-      .bindTooltip(ad, { direction: 'top', offset: [0, -12] }).on('click', () => git(p.y, p.id)).on('keydown', tus(() => git(p.y, p.id))).addTo(isaretK);
+function yerCiz() {
+  yerK.clearLayers();
+  if (durum.yer || durum.yeserme) return;
+  Object.entries(V.yerler).filter(([, p]) => p.y === durum.yangin).forEach(([id, p]) => {
+    const gir = () => { addEventListener('hashchange', () => $('#alt [data-git]')?.focus({ preventScroll: true }), { once: true }); git(p.y, id); }, ad = T().yerEtiket(hek(p.ha));
+    const mk = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'yer', iconSize: [0, 0], html: `<span class="${SOLDA.has(id) ? 'solda' : 'sagda'}"><b>${ad.replace(/( \S+)$/, '<i>$1</i>')}</b></span>` }) }).on('click', gir)
+      .on('keydown', e => { if (['Enter', ' '].includes(e.originalEvent.key)) { e.originalEvent.preventDefault(); gir(); } }).addTo(yerK);
     mk.getElement().setAttribute('aria-label', ad);
   });
 }
 
-function denetimCiz() {
-  const k = $('#denetim'), t = T(), y = V.yanginlar[durum.yangin];
-  k.hidden = !y || !!durum.yer;
-  if (k.hidden) return;
-  const dugme = (v, e, p, a = '') => `<button type="button" data-${v} aria-pressed="${p}"${a}>${e}</button>`;
-  const turler = Object.keys(SIMGE).map(x => [x, [...yerler.values()].filter(p => p.y === durum.yangin && p.tur === x).length]).filter(x => x[1]);
-  k.innerHTML = `<div class="grup" role="group" aria-label="${t.gorunum}">${dugme('mod="once"', t.modOnce, durum.mod === 'once')}${dugme('mod="degisim"', t.modDegisim, durum.mod === 'degisim')}</div>`
-    + (durum.mod === 'once' ? `<div class="grup" role="group" aria-label="${t.yilSec}">${y.yillar.map(a => dugme(`yil="${a}"`, a, a === durum.yil)).join('')}</div>` : `<div class="grup lejant">${t.siniflar.map((s, i) => `<span><i class="kare" style="background:${RENK[i]}"></i>${s}</span>`).join('')}</div>`)
-    + `<div class="grup" role="group" aria-label="${t.filtre}">${turler.map(([x, n]) => dugme(`tur="${x}"`, `<i class="bi ${SIMGE[x]}" aria-hidden="true"></i>${t.cip[x]} ${n}`, durum.goster.has(x))).join('')}</div>`;
-  const yil = k.querySelector('[data-yil][aria-pressed="true"]');
-  if (yil) yil.parentElement.scrollLeft = yil.offsetLeft - 60;
+// Ayırıcının ilk yeri: ortaya en yakın, hiçbir etiketin üstüne gelmeyen yer
+function bosYer() {
+  const k = $('#harita').getBoundingClientRect(), dolu = [...document.querySelectorAll('.yer span')].map(e => e.getBoundingClientRect()), pay = innerWidth <= 760 ? 8 : 14;
+  for (let d = 0; d <= .3; d += .01) for (const v of [.5 - d, .5 + d]) {
+    const x = k.left + v * k.width;
+    if (dolu.every(r => x < r.left - pay || x > r.right + pay)) return v;
+  }
+  return .5;
 }
-$('#denetim').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const { mod, yil, tur } = b.dataset, kay = [...document.querySelectorAll('.grup')].map(g => g.scrollLeft);
-  if (tur) { durum.goster.has(tur) ? durum.goster.delete(tur) : durum.goster.add(tur); isaretCiz(); denetimCiz(); }
-  if (mod) { durum.mod = mod; ciz(); }
-  if (yil) { durum.yil = +yil; ciz(); grafikSec(); }
-  const yeni = [...document.querySelectorAll('.grup')];
-  if (yeni.length === kay.length) yeni.forEach((g, i) => { g.scrollLeft = kay[i]; });
-  const [ad, deger] = tur ? ['tur', tur] : mod ? ['mod', mod] : ['yil', yil];
-  document.querySelector(`.denetim [data-${ad}="${deger}"]`)?.focus({ preventScroll: true });
-});
-L.DomEvent.disableClickPropagation($('#denetim'));
 
 /* ---------- ayırıcı ---------- */
-const ay = $('#ayirac');
+const kol = $('#ayirac');
+let elle = false;   // kullanıcı ayırıcıyı oynattıysa yeri değiştirilmez
 const bol = v => { durum.bol = Math.min(.98, Math.max(.02, v)); kirp(); };
-ay.addEventListener('pointerdown', e => { ay.setPointerCapture(e.pointerId); e.preventDefault(); ay.focus({ preventScroll: true }); });
-ay.addEventListener('pointermove', e => { if (!ay.hasPointerCapture(e.pointerId)) return; const r = $('#harita').getBoundingClientRect(); bol((e.clientX - r.left) / r.width); });
-ay.addEventListener('keydown', e => {
-  const d = { ArrowLeft: -.03, ArrowRight: .03, Home: -1, End: 1 }[e.key];
-  if (d) { e.preventDefault(); bol(durum.bol + d); }
-});
+kol.addEventListener('pointerdown', e => { kol.setPointerCapture(e.pointerId); e.preventDefault(); kol.focus({ preventScroll: true }); });
+kol.addEventListener('pointermove', e => { if (!kol.hasPointerCapture(e.pointerId)) return; elle = true; const r = $('#harita').getBoundingClientRect(); bol((e.clientX - r.left) / r.width); });
+kol.addEventListener('keydown', e => { if (e.altKey || e.ctrlKey || e.metaKey) return; const d = { ArrowLeft: -.03, ArrowRight: .03, Home: -1, End: 1 }[e.key]; if (d) { e.preventDefault(); elle = true; bol(durum.bol + d); } });
 
 /* ---------- yazı ---------- */
-const okSimge = '<span class="ok"><i class="bi bi-arrow-right" aria-hidden="true"></i></span>';
-function girisHtml() {
-  const t = T();
-  return `<div class="giris"><h1>${t.baslik}</h1><p>${t.giris}</p></div><ul class="liste">${Object.entries(V.yanginlar).map(([k, y]) =>
-    `<li><button type="button" class="yangin" data-git="${k}"><h2>${t.adlar[k]}${okSimge}</h2><p>${say(y.effis_ha)} ${t.yanan}. ${t.kisa[k]}</p></button></li>`).join('')}</ul>`;
-}
-function yanginHtml(k) {
-  const t = T(), y = V.yanginlar[k], o = y.okuma;
-  return `<div class="ayrinti"><button type="button" class="geri" data-git=""><i class="bi bi-arrow-left" aria-hidden="true"></i>${t.geriDon}</button>
-  <h1>${t.adlar[k]}</h1><p class="kunye">${t.yer[k]}<br>${t.tarih[k]}<br>${say(y.effis_ha)} ${t.yanan}</p>
-  <p class="ozet">${t.ozet[k]}</p>
-  <h2>${t.oneCikan}</h2>${ONE[k].map(id => `<button type="button" class="yer" data-yer="${id}"><span class="pul"><i class="bi ${SIMGE[yerler.get(id).tur]}" aria-hidden="true"></i></span><span>${t.yerler[id]}</span></button>`).join('')}
-  <h2>${t.yesillik}</h2>
-  <div class="serit" aria-hidden="true">${y.siniflar.map((s, i) => `<span style="flex:${s};background:${RENK[i]}"></span>`).join('')}</div>
-  <ul class="anahtar">${y.siniflar.map((s, i) => `<li><span class="kare" style="background:${RENK[i]}"></span>${t.siniflar[i]}<span>${yuz(s)}</span></li>`).join('')}</ul>
-  ${k === 'izmir' ? '' : `<p class="uyari">${t.erken}</p>`}<p class="not">${t.yesilNot}</p>
-  <h2>${t.grafik}</h2><div class="grafik" id="grafik"></div><p class="not">${t.grafikNot}${k === 'izmir' ? '' : t.bos2021}</p>
-  <details><summary>${t.tablo}</summary><table><thead><tr><th scope="col">${t.yil}</th><th scope="col">${t.yananAd}</th><th scope="col">${t.yanmayanAd}</th></tr></thead><tbody>${y.seri.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b == null ? '-' : say(b, 2)}</td><td>${c == null ? '-' : say(c, 2)}</td></tr>`).join('')}</tbody></table></details>
-  <h2>${t.gorulen}</h2>${o.n === 100 ? `<dl class="okuma">${['yol', 'teras', 'yapi'].map(b => `<div><dt>${t.yakin[b]}</dt><dd>${t.de(o[b][0], o.n)}<small>${t.aralik(o[b][1], o[b][2])}</small></dd></div>`).join('')}</dl><p class="not">${t.okumaNot} ${t.yorum}</p>` : `<p>${t.okumaYok}</p>`}
-  <p class="not">${t.kural(say(y.yanan_ha), say(y.orman_ha))}</p></div>`;
-}
-function yerHtml(p) {
-  const t = T(), c = t.cev.filter((_, i) => p.cevre?.[i]);
-  const son = V.fotoSon[1], ad = t.yerler[p.id] || t.tur[p.tur];
-  const govde = p.tur === 'acilan' ? `<p class="ozet">${t.acilanMetin(say(p.ha, 1))}</p>${t.yerNot[p.id] ? `<p class="ozet">${t.yerNot[p.id]}</p>` : ''}` : `<dl class="okuma ozet"><div><dt>${t.noktada}</dt><dd>${t.tur[p.tur]}</dd></div><div><dt>${t.cevrede}</dt><dd>${c.join(', ') || t.hicbiri}</dd></div></dl>
-    ${p.tur === 'belirsiz' && !t.yerNot[p.id] ? `<p class="not">${t.belirsizMetin}</p>` : ''}${t.yerNot[p.id] ? `<p class="ozet">${t.yerNot[p.id]}</p>` : ''}<p class="not">${t.yorum}</p>`;
-  return `<div class="ayrinti"><button type="button" class="geri" data-git="${p.y}"><i class="bi bi-arrow-left" aria-hidden="true"></i>${t.yanginaDon}</button>
-  <h1>${ad}</h1><p class="kunye">${t.adlar[p.y]}<br>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p>${govde}
-  <p class="baglar"><a href="https://earth.google.com/web/@${p.lat},${p.lon},300a,900d,35y,0h,0t,0r" target="_blank" rel="noopener">${t.gearth}</a>
-  <a href="https://livingatlas.arcgis.com/wayback/#mapCenter=${p.lon},${p.lat},17&active=${son}" target="_blank" rel="noopener">${t.wayback}</a></p></div>`;
-}
-
-/* ---------- grafik ---------- */
-function grafikCiz() {
-  const k = $('#grafik'); if (!k) return;
-  const t = T(), f = durum.yangin, s = V.yanginlar[f].seri, G = 390, H = 210, sl = 32, sg = 8, us = 22, al = 24;
-  const x = a => sl + (a - 2016) / 10 * (G - sl - sg), y = v => us + (.8 - v) / .7 * (H - us - al);
-  const yol = i => { let d = '', kalem = false; s.forEach(r => { if (r[i] == null) { kalem = false; return; } d += `${kalem ? 'L' : 'M'}${x(r[0]).toFixed(1)} ${y(r[i]).toFixed(1)}`; kalem = true; }); return d; };
-  const yt = f === 'izmir' ? 2019.63 : 2021.58, ort = (x(2016) + x(2018.6)) / 2;
-  k.innerHTML = `<svg viewBox="0 0 ${G} ${H}" role="img" aria-label="${t.grafik}: ${t.yananAd} ${s.map(r => r[1] == null ? '' : `${r[0]} ${say(r[1], 2)}`).filter(Boolean).join(', ')}">
-  ${[.2, .4, .6, .8].map(v => `<line x1="${sl}" x2="${G - sg}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${sl - 6}" y="${y(v) + 4}" text-anchor="end">${say(v, 1)}</text>`).join('')}
-  ${[2016, 2018, 2020, 2022, 2024, 2026].map(a => `<text x="${x(a)}" y="${H - 6}" text-anchor="${a === 2026 ? 'end' : 'middle'}">${a}</text>`).join('')}
-  <line x1="${x(yt)}" x2="${x(yt)}" y1="${us - 6}" y2="${H - al}" stroke="var(--text-3)" stroke-dasharray="4 4"/><text x="${x(yt)}" y="${us - 10}" text-anchor="middle">${t.yanginEt}</text>
-  <path d="${yol(2)}" fill="none" stroke="var(--yanmayan)" stroke-width="2" stroke-dasharray="7 4"/><path d="${yol(1)}" fill="none" stroke="var(--yanan)" stroke-width="2"/>
-  <text class="ad" x="${G - sg}" y="${y(s[10][2]) - 10}" text-anchor="end">${t.yanmayanAd}</text><text class="ad" x="${G - sg}" y="${y(Math.min(...s.slice(7).map(r => r[1]))) + 20}" text-anchor="end">${t.yananAd}</text>
-  <g id="gsec"></g>${s.map(r => `<rect data-a="${r[0]}" x="${x(r[0]) - (G - sl - sg) / 20}" y="0" width="${(G - sl - sg) / 10}" height="${H}" fill="transparent" style="cursor:${V.yanginlar[f].yillar.includes(r[0]) ? 'pointer' : 'default'}"/>`).join('')}</svg><div class="balon" hidden></div>`;
-  const b = k.querySelector('.balon');
-  k.onpointerover = e => {
-    const r = s.find(q => q[0] === +e.target.dataset?.a);
-    if (!r || r[1] == null) { b.hidden = true; return; }
-    b.innerHTML = `${r[0]}<br>${t.yananAd}: ${say(r[1], 2)}<br>${t.yanmayanAd}: ${say(r[2], 2)}`; b.hidden = false;
-    const o = k.clientWidth / G, yari = b.offsetWidth / 2;
-    b.style.left = Math.min(k.clientWidth - yari, Math.max(yari, x(r[0]) * o)) + 'px'; b.style.top = (y(r[2]) - 8) * o + 'px';
-  };
-  k.onpointerleave = () => { b.hidden = true; };
-  k.onclick = e => { const a = +e.target.dataset?.a; if (V.yanginlar[f].yillar.includes(a)) { durum.yil = a; durum.mod = 'once'; ciz(); grafikSec(); } };
-  grafikSec.x = x; grafikSec.y = y; grafikSec();
-}
-function grafikSec() {
-  const g = $('#gsec'); if (!g) return;
-  const r = V.yanginlar[durum.yangin].seri.find(q => q[0] === durum.yil);
-  g.innerHTML = `<circle cx="${grafikSec.x(r[0])}" cy="${grafikSec.y(r[1])}" r="5" fill="var(--yanan)" stroke="var(--bg)" stroke-width="2"/>`;
-}
-
-/* ---------- gezinme ---------- */
-function yazCiz() {
-  const p = durum.yer && yerler.get(durum.yer);
-  $('#icerik').innerHTML = p ? yerHtml(p) : durum.yangin ? yanginHtml(durum.yangin) : girisHtml();
-  grafikCiz();
+function altCiz() {
+  const t = T(), f = durum.yangin, y = V.yanginlar[f], erken = f !== 'izmir';
+  if (durum.yer) {
+    const p = V.yerler[durum.yer], baslik = p.bounds ? t.acilanBaslik(hek(p.ha)) : t.yerBaslik(hek(p.ha));
+    $('#alt').innerHTML = `<div><h2>${baslik}</h2><p>${p.bounds ? t.acilanMetin : t.yerMetin}</p></div><div class="sec"><button type="button" data-git="${f}">${t.geri}</button></div>`;
+    return;
+  }
+  const geri = Math.round(y.geri), dugme = (v, ad) => `<button type="button" data-git="${f}${v ? '/yeserme' : ''}" aria-pressed="${durum.yeserme === v}">${ad}</button>`;
+  $('#alt').innerHTML = (durum.yeserme
+    ? `<div><ul class="lejant">${y.siniflar.map((s, i) => `<li><i style="background:var(--${['iyi', 'orta', 'az'][i]})"></i>${t.siniflar[i]} ${yuz(s)}</li>`).join('')}</ul><p>${t.yesilNot(erken)} ${t.gri}</p></div>`
+    : `<div><h2>${t.bulgu(yuz(geri) + (dil === 'tr' ? iyelik(geri) : ''))}</h2><p>${t.alan(say(y.ha), t.tarih[f])} ${t.yesilNot(erken)}</p></div>`)
+    + `<div class="sec" role="group" aria-label="${t.gorunum}">${dugme(false, t.modOnce)}${dugme(true, t.modYeserme)}</div>`;
 }
 function sabitYaz() {
   const t = T();
-  document.documentElement.lang = dil; document.title = t.sayfaAdi;
+  document.documentElement.lang = dil; document.title = t.baslik;
   document.querySelectorAll('[data-i]').forEach(e => { e.textContent = t[e.dataset.i]; });
-  $('#dil').textContent = t.dilAd; $('#dil').setAttribute('aria-label', t.dilEtiket);
-  $('#tema').setAttribute('aria-label', t.temaEtiket); $('#tema i').className = `bi ${temaKoyu() ? 'bi-sun' : 'bi-moon'}`;
-  ay.setAttribute('aria-label', t.kaydir);
-  [['in', t.yakin2], ['out', t.uzak2]].forEach(([k, ad]) => { const b = $(`.leaflet-control-zoom-${k}`); b.title = ad; b.setAttribute('aria-label', ad); });
-  const acik = [...document.querySelectorAll('#notlar details')].map(d => d.open);
-  $('#notlar').innerHTML = t.notlar(gun(V.fotoSon[0]));
-  document.querySelectorAll('#notlar details').forEach((d, i) => { d.open = !!acik[i]; });
+  $('#dil').textContent = t.dil; $('#dil').setAttribute('aria-label', t.dilEtiket);
+  $('#tema').textContent = koyu() ? t.acik : t.koyu;
+  $('#yanginlar').setAttribute('aria-label', t.yanginlar);
+  $('#yanginlar').innerHTML = Object.keys(V.yanginlar).map(k => `<button type="button" data-git="${k}" aria-current="${k === durum.yangin}">${t.adlar[k]}</button>`).join('');
+  kol.setAttribute('aria-label', t.kaydir); $('#harita').setAttribute('aria-label', t.gorunum);
+  [[zum._zoomInButton, t.yakin], [zum._zoomOutButton, t.uzak]].forEach(([b, ad]) => { b.title = ad; b.setAttribute('aria-label', ad); });
+  $('#hakkinda').innerHTML = `<div class="bas"><h2 id="hakkindaBaslik">${t.hakkinda}</h2><button type="button" data-kapat>${t.kapat}</button></div>${t.metin}`;
 }
+
+/* ---------- gezinme ---------- */
 function odakla() {
-  const p = durum.yer && yerler.get(durum.yer), dar = innerWidth <= 860;
-  if (p) m.setView([p.lat, p.lon], p.tur === 'acilan' ? 14.5 : 17, { animate: false });
-  else m.fitBounds(durum.yangin ? V.yanginlar[durum.yangin].bounds : tumu, { animate: false, ...(durum.yangin ? { paddingTopLeft: [10, 10], paddingBottomRight: [10, dar ? 112 : 110] } : { padding: dar ? [64, 30] : [70, 60] }) });
-}
-function uygula(canli) {
-  const [y, p] = location.hash.slice(1).split('/');
-  const f = Object.hasOwn(V.yanginlar, y) ? y : null;
-  if (f !== durum.yangin) { durum.yil = 2026; durum.mod = 'once'; }
-  durum.yangin = f; durum.yer = f && yerler.get(p)?.y === f ? p : null;
-  durum.bol = durum.yer ? .3 : .5;   // yakın bakışta değişen yer ortada kalsın
-  odakla(); ciz(); yazCiz();
-  if (canli) {
-    const ust = innerWidth <= 860 ? $('#haritaBolum').offsetTop : 0;
-    if (scrollY > ust) scrollTo(0, ust);
-    $('#icerik').focus({ preventScroll: true });
+  const p = V.yerler[durum.yer], dar = innerWidth <= 760;
+  if (p) {
+    m.setView([p.lat, p.lon], (dar ? 16 : 17) - (p.bounds ? 1.5 : 0), { animate: false });
+    m.panBy([-(dar ? .14 : .15) * m.getSize().x, 0], { animate: false });   // değişen yer ayırıcının sağında, tam görünsün
   }
+  else m.fitBounds(V.yanginlar[durum.yangin].bounds, { animate: false, paddingTopLeft: dar ? [12, 24] : [32, 32], paddingBottomRight: dar ? [36, 24] : [32, 32] });
 }
-const git = (y, p) => { location.hash = y ? (p ? `${y}/${p}` : y) : ''; };
-addEventListener('hashchange', () => uygula(true));
-$('#icerik').addEventListener('click', e => {
-  const b = e.target.closest('[data-git], [data-yer]'); if (!b) return;
-  b.dataset.yer ? git(durum.yangin, b.dataset.yer) : git(b.dataset.git);
+function uygula() {
+  const [y, p] = location.hash.slice(1).split('/');
+  const f = Object.hasOwn(V.yanginlar, y) ? y : 'izmir', yer = V.yerler[p]?.y === f ? p : null;
+  const ayniKare = f === durum.yangin && !yer && !durum.yer;
+  Object.assign(durum, { yangin: f, yer, yeserme: p === 'yeserme' });
+  sabitYaz(); altCiz(); m.invalidateSize({ animate: false });
+  if (!ayniKare) odakla();
+  ciz();
+  if (!ayniKare) elle = false;
+  ayirKoy();
+}
+function ayirKoy() { if (!elle && !durum.yeserme) bol(durum.yer ? (innerWidth <= 760 ? .36 : .3) : bosYer()); }
+const git = (y, p) => { location.hash = p ? `${y}/${p}` : y; };
+addEventListener('hashchange', uygula);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-git]');
+  if (b) {
+    const hedef = b.dataset.git, alt = !!b.closest('#alt');
+    if (location.hash.slice(1) === hedef) return;
+    addEventListener('hashchange', () => ($(`${alt ? '#alt' : '#yanginlar'} [data-git="${hedef}"]`))?.focus({ preventScroll: true }), { once: true });
+    location.hash = hedef;
+  }
+  if (e.target.closest('[data-kapat]')) $('#hakkinda').close();
 });
-$('#dil').onclick = () => { dil = dil === 'tr' ? 'en' : 'tr'; yaz('site-lang', dil); const u = new URL(location); u.searchParams.set('lang', dil); history.replaceState(null, '', u); sabitYaz(); ciz(); yazCiz(); };
-$('#tema').onclick = () => { document.documentElement.dataset.theme = temaKoyu() ? 'light' : 'dark'; yaz('site-theme', document.documentElement.dataset.theme); altlikKur(); sabitYaz(); ciz(); };
-$('.atla').addEventListener('click', e => { e.preventDefault(); $('#icerik').focus(); $('#icerik').scrollIntoView(); });
-sabitYaz(); uygula(false);
+$('#hakkinda').addEventListener('mousedown', e => { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close(); });
+$('#hakkindaAc').onclick = () => { $('#hakkinda').showModal(); $('#hakkinda').scrollTop = 0; };
+$('#dil').onclick = () => { dil = dil === 'tr' ? 'en' : 'tr'; yaz('site-lang', dil); const u = new URL(location); u.searchParams.delete('lang'); history.replaceState(null, '', u); sabitYaz(); altCiz(); ciz(); ayirKoy(); };
+$('#tema').onclick = () => { document.documentElement.dataset.theme = koyu() ? 'light' : 'dark'; yaz('site-theme', document.documentElement.dataset.theme); altlikKur(); sabitYaz(); ciz(); };
+let en = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== en) { en = innerWidth; m.invalidateSize({ animate: false }); odakla(); ayirKoy(); } });
+new ResizeObserver(() => m.invalidateSize({ animate: false })).observe($('#harita'));
+altlikKur(); uygula();
 })();
