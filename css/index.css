@@ -178,6 +178,21 @@ header > .collapsible-header {
   transform: rotate(45deg);
 }
 
+/* Masaüstü menüsü 1440px'in altında tek satıra sığsın */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  header.tw-fixed { padding-inline: 24px; }
+  .collapsible-header nav { gap: 4px; }
+  .collapsible-header > div { flex: none; margin-inline: 8px; }
+  .header-links { padding-inline: 10px; font-size: 15px; }
+  .header-contact-btn { white-space: nowrap; }
+}
+
+@media (min-width: 1024px) and (max-width: 1151px) {
+  header.tw-fixed { padding-inline: 16px; }
+  .collapsible-header nav { gap: 2px; }
+  .header-links { padding-inline: 7px; font-size: 14px; }
+}
+
 /* ============================================================
    HERO / ABOUT
    ============================================================ */
@@ -420,14 +435,6 @@ section h3 {
   .project-card {
     width: calc((100vw - 128px) / 3);
   }
-}
-
-/* Sütunların altında tam genişlikte duran kart; üstteki kartların dizilişini değiştirmez */
-.project-card--wide {
-  column-span: all;
-  width: 0 !important;
-  min-width: 100%;
-  max-width: none !important;
 }
 
 .project-card::after {
