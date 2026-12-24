@@ -415,6 +415,14 @@ section h3 {
   transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease, background-color 0.4s ease;
 }
 
+/* Sütunların altında tam genişlikte duran kart; üstteki kartların dizilişini değiştirmez */
+.project-card--wide {
+  column-span: all;
+  width: 0 !important;
+  min-width: 100%;
+  max-width: none !important;
+}
+
 .project-card::after {
   content: '';
   position: absolute;
