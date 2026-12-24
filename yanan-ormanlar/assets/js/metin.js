@@ -1,7 +1,7 @@
 /* Türkçe ve İngilizce metinler */
 const METIN = {
 tr: {
-  baslik: 'Yanan ormanlara sonra ne oldu?', hakkinda: 'Hakkında', kapat: 'Kapat',
+  baslik: 'Yanan ormanlara sonra ne oldu?', ana: 'Ana sayfa', hakkinda: 'Hakkında', kapat: 'Kapat',
   dil: 'EN', dilEtiket: 'Switch to English', koyu: 'Koyu', acik: 'Açık', yanginlar: 'Yangınlar', gorunum: 'Harita',
   adlar: { izmir: 'İzmir 2019', marmaris: 'Marmaris 2021', manavgat: 'Manavgat 2021' },
   bulgu: yuzde => `Kaybolan yeşilliğin ${yuzde} geri geldi`,
@@ -39,7 +39,7 @@ tr: {
   <p class="son"><a href="https://umutceyran.com">Umut Ceyran</a>, Aralık 2026</p>`
 },
 en: {
-  baslik: 'What happened after the forests burned?', hakkinda: 'About', kapat: 'Close',
+  baslik: 'What happened after the forests burned?', ana: 'Home', hakkinda: 'About', kapat: 'Close',
   dil: 'TR', dilEtiket: 'Türkçeye geç', koyu: 'Dark', acik: 'Light', yanginlar: 'Fires', gorunum: 'Map',
   adlar: { izmir: 'İzmir 2019', marmaris: 'Marmaris 2021', manavgat: 'Manavgat 2021' },
   bulgu: yuzde => `${yuzde} of the lost greenness has returned`,

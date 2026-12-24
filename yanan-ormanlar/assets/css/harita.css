@@ -23,8 +23,12 @@ button:hover { background: var(--bg-2); }
 button[aria-pressed="true"], button[aria-current="true"] { background: var(--btn-bg); color: var(--btn-color); }
 :focus-visible { outline: 2px solid var(--odak); outline-offset: 2px; }
 
-.ust { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 10px 24px; }
+.ust { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 16px; padding: 10px 24px; }
 .ust h1 { font-size: 18px; }
+.bas-sol { display: flex; align-items: center; gap: 10px; }
+.ana { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; margin-left: -14px; border-radius: 20px; text-decoration: none; white-space: nowrap; }
+.ana:hover { background: var(--bg-2); }
+.ana svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; }
 nav, .arac { display: flex; }
 nav { gap: 4px; }
 .arac { justify-content: flex-end; margin-right: -14px; }
@@ -85,7 +89,10 @@ dialog li { margin-bottom: 4px; }
   nav { grid-row: 2; grid-column: 1 / -1; margin: 0 -4px; }
 }
 @media (max-width: 760px) {
-  .ust h1 { font-size: 16px; }
+  .ust h1 { font-size: 15px; }
+  .bas-sol { gap: 2px; }
+  .ana { padding: 0 10px; margin-left: -10px; }
+  .ana span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .arac button { padding: 0 9px; }
   .arac { margin-right: -9px; }
   nav button { flex: 1; padding: 0 6px; font-size: 13px; }
@@ -103,7 +110,7 @@ dialog li { margin-bottom: 4px; }
   dialog { padding: 20px 20px 24px; }
 }
 @media (max-width: 350px) { nav { gap: 0; } nav button { font-size: 11.5px; padding: 0 3px; } }
-@media (max-width: 360px) { .ad.sol { width: 78px; white-space: normal; text-align: right; } }
+@media (max-width: 360px) { .ust h1 { font-size: 13px; } .ad.sol { width: 78px; white-space: normal; text-align: right; } }
 @media (max-height: 520px) and (orientation: landscape) {
   .alt { flex-direction: row; align-items: center; min-height: 0; padding-block: 8px; }
   .sec { margin: 0 -4px 0 0; }
