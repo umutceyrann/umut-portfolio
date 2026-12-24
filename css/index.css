@@ -415,6 +415,13 @@ section h3 {
   transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease, background-color 0.4s ease;
 }
 
+/* 3 sütunlu düzende 420px'lik kartlar bu aralıkta ekrana sığmıyor: boşluklar ve kaydırma çubuğu düşülüp üçe bölünür */
+@media (min-width: 1280px) and (max-width: 1387px) {
+  .project-card {
+    width: calc((100vw - 128px) / 3);
+  }
+}
+
 /* Sütunların altında tam genişlikte duran kart; üstteki kartların dizilişini değiştirmez */
 .project-card--wide {
   column-span: all;
