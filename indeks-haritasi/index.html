@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İndeks Haritası, QGIS eklentisi</title>
+<meta name="description" content="Bir cümle yaz, haritada alanı çiz. Eklenti Sentinel-2 görüntülerinden yeşillik, su veya yangın izi haritasını QGIS'e getirir.">
+<meta property="og:title" content="İndeks Haritası, QGIS eklentisi">
+<meta property="og:description" content="Bir cümle yaz, alanı çiz, uydu haritası QGIS'e gelsin.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://umutceyran.com/indeks-haritasi/">
+<meta property="og:image" content="https://umutceyran.com/indeks-haritasi/assets/qgis.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0d0d'/%3E%3Crect x='16' width='16' height='32' fill='%236dbb00'/%3E%3C/svg%3E">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem('site-theme') || 'light'; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600&display=swap">
+<link rel="stylesheet" href="assets/sayfa.css">
+</head>
+<body>
+<header class="ust">
+  <a class="ana" href="https://umutceyran.com/"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M14 8H2.5M7 3 2 8l5 5"/></svg><span data-i="ana">Ana sayfa</span></a>
+  <div class="arac">
+    <button type="button" id="dil"></button>
+    <button type="button" id="tema"></button>
+  </div>
+</header>
+<main>
+  <section class="giris">
+    <div class="soz">
+      <h1 data-i="baslik">Cümleyi yaz, uydu haritası gelsin</h1>
+      <p data-i="tanim">QGIS eklentisi. Haritada bir alan çizersin, ne görmek istediğini yazarsın. Haritayı, grafiği ve raporu Sentinel-2 görüntülerinden çıkarır.</p>
+      <div class="cumleler" id="cumleler" role="group"></div>
+      <a class="dolu" href="indeks_haritasi.zip" download><span data-i="indir">Eklentiyi indir</span> <span id="boyut"></span></a>
+    </div>
+    <figure>
+      <div class="kars" id="kars">
+        <img id="uydu" alt="" width="1000" height="800">
+        <img id="harita" alt="" width="1000" height="800">
+        <span class="cizgi" aria-hidden="true"></span>
+        <span class="uc sol" data-i="haritaUc" aria-hidden="true">Harita</span>
+        <span class="uc sag" data-i="uyduUc" aria-hidden="true">Uydu görüntüsü</span>
+        <input type="range" id="kaydir" min="0" max="100" value="50">
+      </div>
+      <figcaption id="aciklama" aria-live="polite"></figcaption>
+    </figure>
+  </section>
+
+  <section class="parca">
+    <h2 data-i="nasilB">Nasıl kullanılır?</h2>
+    <ol id="adimlar"></ol>
+    <img class="ekran" src="assets/qgis.webp" width="1440" height="900" loading="lazy" id="ekran" alt="">
+  </section>
+
+  <section class="parca iki">
+    <div><h2 data-i="dogruB">Doğru mu?</h2><div id="dogru"></div></div>
+    <div><h2 data-i="sinirB">Sınırları</h2><ul id="sinirlar"></ul></div>
+  </section>
+</main>
+<footer data-i="kaynak"></footer>
+<script src="assets/metin.js"></script>
+<script src="assets/sayfa.js"></script>
+</body>
+</html>
