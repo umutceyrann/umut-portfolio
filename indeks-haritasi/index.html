@@ -34,7 +34,7 @@ try { document.documentElement.dataset.theme = localStorage.getItem('site-theme'
       <h1 data-i="baslik">Cümleyi yaz, uydu haritası gelsin</h1>
       <p data-i="tanim">QGIS eklentisi. Haritada bir alan çizersin, ne görmek istediğini yazarsın. Haritayı, grafiği ve raporu Sentinel-2 görüntülerinden çıkarır.</p>
       <div class="cumleler" id="cumleler" role="group"></div>
-      <a class="dolu" href="indeks_haritasi.zip" download><span data-i="indir">Eklentiyi indir</span> <span id="boyut"></span></a>
+      <div class="dugmeler"><a class="dolu" href="indeks_haritasi.zip" download><span data-i="indir">Eklentiyi indir</span> <span id="boyut"></span></a><a class="bos" href="#kilavuz" data-i="kilavuz">Kılavuz</a></div>
     </div>
     <figure>
       <div class="kars" id="kars">
@@ -49,10 +49,27 @@ try { document.documentElement.dataset.theme = localStorage.getItem('site-theme'
     </figure>
   </section>
 
-  <section class="parca">
+  <section class="parca" id="kilavuz">
     <h2 data-i="nasilB">Nasıl kullanılır?</h2>
-    <ol id="adimlar"></ol>
-    <img class="ekran" src="assets/qgis.webp" width="1440" height="900" loading="lazy" id="ekran" alt="">
+    <ol class="adimlar" id="adimlar"></ol>
+  </section>
+
+  <section class="parca">
+    <h2 data-i="yazB">Ne yazabilirim?</h2>
+    <p class="on" data-i="yazN"></p>
+    <div class="ornekler" id="ornekler"></div>
+    <p class="durum" id="durum" role="status"></p>
+  </section>
+
+  <section class="parca">
+    <h2 data-i="renkB">Renkler ne anlatıyor?</h2>
+    <div class="renkler" id="renkler"></div>
+    <p class="on" data-i="grafikN"></p>
+  </section>
+
+  <section class="parca">
+    <h2 data-i="sorunB">Takılırsan</h2>
+    <dl class="sorunlar" id="sorunlar"></dl>
   </section>
 
   <section class="parca iki">

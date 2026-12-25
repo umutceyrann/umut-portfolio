@@ -49,9 +49,31 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
 figcaption { color: var(--text-2); padding-top: 12px; min-height: 60px; }
 
 .parca { padding: 56px 0; border-top: 1px solid var(--border); }
-.parca ol { padding-left: 22px; margin: 18px 0 32px; max-width: 74ch; }
+.parca { scroll-margin-top: 0; }
 .parca li { margin-bottom: 8px; }
-.ekran { width: 100%; border: 1px solid var(--border); }
+h3 { font: 600 17px/1.35 var(--baslik); margin: 0; }
+.on { margin-top: 14px; max-width: 66ch; color: var(--text-2); }
+.dugmeler { display: flex; flex-wrap: wrap; gap: 10px; }
+.bos { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; border: 1px solid var(--border); text-decoration: none; }
+.bos:hover { background: var(--bg-2); }
+
+.adimlar { list-style: none; counter-reset: adim; padding: 0; }
+.adimlar li { counter-increment: adim; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; align-items: start; margin: 40px 0 0; }
+.adimlar h3::before { content: counter(adim) ". "; }
+.adimlar p { margin-top: 10px; color: var(--text-2); }
+.adimlar img { width: 100%; border: 1px solid var(--border); }
+
+.ornekler, .renkler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 28px; }
+.ornekler button { display: block; width: 100%; text-align: left; border-radius: 0; border-bottom: 1px solid var(--border); padding: 11px 0; cursor: copy; }
+.ornekler h3 { margin-bottom: 6px; }
+.durum { min-height: 24px; margin-top: 16px; color: var(--text-2); }
+.serit { display: block; height: 22px; margin: 12px 0 6px; }
+.uclar { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }
+.renkler + .on { margin-top: 32px; }
+.renkler p:last-child { margin-top: 10px; color: var(--text-2); }
+.sorunlar { margin: 18px 0 0; }
+.sorunlar div { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 8px 56px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.sorunlar dd { margin: 0; color: var(--text-2); }
 .iki { display: grid; grid-template-columns: 7fr 5fr; gap: 56px; }
 .iki p { margin-top: 14px; max-width: 66ch; }
 .iki ul { padding-left: 18px; margin-top: 14px; }
@@ -66,4 +88,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 24px 24px 48px; color: var(
   .giris { padding: 16px 0 48px; }
   .ust { padding: 8px 16px; } main, footer { padding-left: 16px; padding-right: 16px; }
   .parca { padding: 40px 0; }
+  .adimlar li, .ornekler, .renkler, .sorunlar div { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ornekler, .renkler { gap: 32px; }
+  .sorunlar div { gap: 4px; }
 }
